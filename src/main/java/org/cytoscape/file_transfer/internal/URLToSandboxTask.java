@@ -18,6 +18,9 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 package org.cytoscape.file_transfer.internal;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 
 import org.apache.commons.io.FileUtils;
 import org.cytoscape.work.ProvidesTitle;
@@ -66,14 +69,8 @@ public class URLToSandboxTask extends CyRESTAbstractTask {
 			throw new Exception("Source URL cannot be null");
 		}
 
-		if (fileFile.exists()) {
-			if (overwrite) {
-				try {
-					FileUtils.forceDelete(fileFile); // Kill file or directory
-				} catch(Throwable e) {}
-			} else {
-				throw new Exception("'" + fileName + "' already exists.");
-			}
+		if (fileFile.exists() && !overwrite) {
+			throw new Exception("'" + fileName + "' already exists.");
 		}
 		
 		taskMon.setStatusMessage("Writing file " + fileName);
@@ -83,7 +80,18 @@ public class URLToSandboxTask extends CyRESTAbstractTask {
 		if (SandboxUtils.showDebug()) {
 			System.out.println(" Downloading " + sourceURL + " to " + filePath);
 		}
-		long length = new CloudURL(sourceURL).readFile(filePath);
+		// Download to a temporary file first, so a failed download leaves any existing file alone
+		File tempFile = File.createTempFile("download", null, fileFile.getParentFile());
+		long length;
+		try {
+			length = new CloudURL(sourceURL).readFile(tempFile.getPath());
+			if (fileFile.isDirectory()) {
+				FileUtils.forceDelete(fileFile);
+			}
+			Files.move(tempFile.toPath(), Paths.get(filePath), StandardCopyOption.REPLACE_EXISTING);
+		} finally {
+			tempFile.delete(); // it's only still there if something failed
+		}
 		if (SandboxUtils.showDebug()) {
 			System.out.println(" Downloaded " + length);
 		}
