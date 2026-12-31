@@ -81,7 +81,7 @@ public class SandboxUtils {
 	
 	public static final String getModifiedTime(File fileFile) {
 		if (fileFile.exists()) {
-			SimpleDateFormat s = new SimpleDateFormat("YYYY-MM-dd HH:mm:ss.SSSS");
+			SimpleDateFormat s = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSSS");
 			return s.format(new Date(fileFile.lastModified()));
 		} else {
 			return "";
